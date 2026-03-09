@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kỉ niệm của chúng ta</title>
+
+    <style>
+
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            background: linear-gradient(135deg,#0b0b0b,#1b1b1b);
+            color: white;
+            font-family: Arial,Helvetica,sans-serif;
+            overflow-x: hidden;
+        }
+
+        header {
+            text-align: center;
+            padding: 20px 10px;
+            font-size: 24px;
+        }
+
+        #adminBtn {
+            position: fixed;
+            top: 12px;
+            right: 12px;
+            padding: 8px 14px;
+            border: none;
+            border-radius: 10px;
+            background: #e91e63;
+            color: white;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        #uploadPanel {
+            display: none;
+            text-align: center;
+            margin: 10px 0 20px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill,minmax(160px,1fr));
+            gap: 14px;
+            padding: 12px;
+        }
+
+        .card {
+            background: #1c1c1c;
+            border-radius: 12px;
+            padding: 8px;
+            cursor: pointer;
+            transition: 0.25s;
+            position: relative;
+        }
+
+            .card:hover {
+                transform: scale(1.05);
+            }
+
+        .thumb {
+            width: 100%;
+            height: 120px;
+            background: #000;
+            border-radius: 8px;
+            object-fit: cover;
+        }
+
+        .title {
+            margin-top: 6px;
+            font-size: 13px;
+            text-align: center;
+        }
+
+        .deleteBtn {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            background: #ff4d4d;
+            border: none;
+            color: white;
+            border-radius: 6px;
+            padding: 2px 6px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        #playerModal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.92);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            padding: 10px;
+        }
+
+            #playerModal video {
+                width: 100%;
+                max-width: 900px;
+                max-height: 70vh;
+                border-radius: 10px;
+            }
+
+        .closeBtn {
+            margin-top: 12px;
+            padding: 8px 16px;
+            border: none;
+            border-radius: 10px;
+            background: #e91e63;
+            color: white;
+            cursor: pointer;
+        }
+
+        /* floating hearts */
+        .heart {
+            position: fixed;
+            bottom: -20px;
+            font-size: 20px;
+            animation: floatUp 6s linear infinite;
+            opacity: 999;
+            pointer-events: none;
+        }
+
+        @keyframes floatUp {
+            0% {
+                transform: translateY(0) scale(1);
+                opacity: 0.8
+            }
+
+            100% {
+                transform: translateY(-110vh) scale(1.5);
+                opacity: 0
+            }
+        }
+
+        /* mobile optimization */
+        @media (max-width:600px) {
+            header {
+                font-size: 20px
+            }
+
+            .thumb {
+                height: 100px
+            }
+        }
+        /* star sky */
+
+        .star {
+            position: fixed;
+            width: 2px;
+            height: 2px;
+            background: white;
+            border-radius: 50%;
+            animation: blink 2s infinite;
+            z-index: 0;
+        }
+
+        @keyframes blink {
+            0% {
+                opacity: 0
+            }
+
+            50% {
+                opacity: 1
+            }
+
+            100% {
+                opacity: 0
+            }
+        }
+
+        @keyframes floatUp {
+            0% {
+                transform: translateY(0);
+                opacity: 1
+            }
+
+            100% {
+                transform: translateY(-110vh);
+                opacity: 0
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>❤️ TÌNH YÊU CỦA CHÚNG TA SẼ MÃI  MÃI ĐƯỢC LƯU GIỮ Ở ĐÂY ❤️</header>
+    <button id="adminBtn">Admin</button>
+
+    <div id="uploadPanel">
+        <input type="file" id="videoUpload" accept="video/*">
+        <br><br>
+        <input type="file" id="imageUpload" accept="image/*">
+    </div>
+
+    <div id="videoGrid" class="grid"></div>
+    <h2 style="text-align:center">Album ảnh 📸</h2>
+    <div id="imageGrid" class="grid"></div>
+
+    <div id="playerModal">
+        <video id="player" controls autoplay></video>
+        <button class="closeBtn" onclick="closePlayer()">Đóng</button>
+    </div>
+
+    <script>
+        const imageGrid = document.getElementById("imageGrid");
+        let images = [];
+        async function loadVideos() {
+
+            const res = await fetch("/videos");
+
+            const data = await res.json();
+
+            videos = data;
+
+            render();
+
+        }
+
+        async function loadImages() {
+
+            const res = await fetch("/images");
+
+            const data = await res.json();
+
+            images = data;
+
+            renderImages();
+
+        }
+
+        loadVideos();
+        loadImages();
+
+        const PASSWORD = "admin123";
+
+        let videos = JSON.parse(localStorage.getItem("memoryVideos") || "[]");
+
+        const grid = document.getElementById("videoGrid");
+        const upload = document.getElementById("videoUpload");
+
+        let adminMode = false;
+
+        function render() {
+            grid.innerHTML = "";
+
+            videos.forEach((v, i) => {
+
+                const card = document.createElement("div");
+                card.className = "card";
+
+                const vid = document.createElement("video");
+                vid.src = v.url;
+                vid.className = "thumb";
+
+                const title = document.createElement("div");
+                title.className = "title";
+                title.textContent = v.name;
+
+                card.onclick = () => play(v.url);
+
+                card.appendChild(vid);
+                card.appendChild(title);
+
+                if (adminMode) {
+                    const del = document.createElement("button");
+                    del.className = "deleteBtn";
+                    del.textContent = "X";
+                    del.onclick = (e) => {
+                        e.stopPropagation();
+                        videos.splice(i, 1);
+                        save();
+                    };
+                    card.appendChild(del);
+                }
+
+                grid.appendChild(card);
+
+            });
+        }
+
+        function play(src) {
+            const modal = document.getElementById("playerModal");
+            const player = document.getElementById("player");
+            player.src = src;
+            modal.style.display = "flex";
+        }
+
+        function closePlayer() {
+            const modal = document.getElementById("playerModal");
+            const player = document.getElementById("player");
+            player.pause();
+            modal.style.display = "none";
+        }
+
+        function save() {
+            localStorage.setItem("memoryVideos", JSON.stringify(videos));
+            render();
+        }
+
+        upload.onchange = async function () {
+
+            const file = this.files[0];
+
+            const formData = new FormData();
+
+            formData.append("video", file);
+
+            const res = await fetch("/uploadVideo", {
+                method: "POST",
+                body: formData
+            });
+
+            const data = await res.json();
+
+            videos.push({
+                name: file.name,
+                url: data.url
+            });
+
+            save();
+
+        }
+
+        document.getElementById("adminBtn").onclick = function () {
+            const pass = prompt("Nhập mật khẩu admin");
+
+            if (pass === PASSWORD) {
+                adminMode = true;
+                document.getElementById("uploadPanel").style.display = "block";
+                render();
+            } else {
+                alert("Sai mật khẩu");
+            }
+        }
+
+        /* romantic heart animation */
+        function createHeart() {
+            const heart = document.createElement("div");
+            heart.className = "heart";
+            heart.innerHTML = "❤️";
+            heart.style.left = Math.random() * 100 + "vw";
+            heart.style.fontSize = (16 + Math.random() * 20) + "px";
+            heart.style.animationDuration = (4 + Math.random() * 4) + "s";
+            document.body.appendChild(heart);
+            setTimeout(() => heart.remove(), 7000);
+        }
+
+        setInterval(createHeart, 900);
+
+
+        /* galaxy star sky */
+
+        for (let i = 0; i < 200; i++) {
+
+            const s = document.createElement("div");
+
+            s.className = "star";
+
+            s.style.left = Math.random() * 100 + "vw";
+
+            s.style.top = Math.random() * 100 + "vh";
+
+            s.style.width = (1 + Math.random() * 3) + "px";
+
+            s.style.height = s.style.width;
+
+            s.style.animationDuration = (1 + Math.random() * 4) + "s";
+
+            document.body.appendChild(s);
+
+        }
+
+        /* flying hearts */
+
+        function createHeart() {
+            const h = document.createElement("div");
+            h.className = "heart";
+            h.innerHTML = "❤️";
+            h.style.left = Math.random() * 100 + "vw";
+            h.style.fontSize = (14 + Math.random() * 16) + "px";
+            h.style.animationDuration = (4 + Math.random() * 3) + "s";
+            document.body.appendChild(h);
+
+            setTimeout(() => h.remove(), 7000);
+        }
+
+        setInterval(createHeart, 800);
+        const imageUpload = document.getElementById("imageUpload");
+        imageUpload.onchange = async function () {
+
+            const file = this.files[0];
+
+            const formData = new FormData();
+
+            formData.append("image", file);
+
+            const res = await fetch("/uploadImage", {
+                method: "POST",
+                body: formData
+            });
+
+            const data = await res.json();
+
+            images.push(data.url);
+
+            saveImages();
+
+        }
+        function renderImages() {
+
+            imageGrid.innerHTML = "";
+
+            images.forEach((img, i) => {
+
+                const card = document.createElement("div");
+                card.className = "card";
+
+                const image = document.createElement("img");
+                image.src = img;
+                image.className = "thumb";
+
+                card.appendChild(image);
+
+                imageGrid.appendChild(card);
+
+            });
+
+        }
+        render();
+        renderImages();
+    </script>
+
+</body>
+</html>
